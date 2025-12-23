@@ -1,0 +1,37 @@
+services:
+  ros2_jazzy:
+    build: .
+    image: ros2_jazzy_gpu
+    container_name: ros2_jazzy_gpu
+    # ネットワーク設定 (Gazebo通信トラブル回避のため host 推奨)
+    network_mode: "host"       # ホストのCANインターフェースを直接使うために必要
+    privileged: true           # ネットワークデバイスへのアクセス権限
+    # プロセス間通信用メモリの拡張
+    shm_size: '4gb'
+    
+    # GPU設定 (NVIDIA Container Toolkit が必要)
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+              
+    environment:
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      # 新しいGazebo(Harmonic)用のレンダリング設定
+      - GZ_SIM_RESOURCE_PATH=/root/ros2_ws/src
+    
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      - /home/kitagawa/ros2/robin_x_ws/src:/root/ros2_ws/src
+      # ホストのGPU設定が必要な場合に備えて（通常はToolkitが自動処理しますが念のため）
+      # - ~/.Xauthority:/root/.Xauthority:rw
+    
+    stdin_open: true
+    tty: true
+    command: bash
